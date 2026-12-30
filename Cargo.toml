@@ -1,0 +1,5 @@
+[package]
+name = "l"
+version = "0.1.0"
+edition = "2024"
+# inkwell = "0.11.0"
