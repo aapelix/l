@@ -1,8 +1,5 @@
 todo:
-- typed.rs
-- checker
-- print typed tree
-- inkwell
+- code generation (inkwell)
 - type
 - match
 - strings

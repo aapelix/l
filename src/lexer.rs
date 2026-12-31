@@ -5,7 +5,7 @@ use crate::{
 
 pub struct Lexer {
     src: Vec<u8>,
-    interner: Interner,
+    pub interner: Interner,
     pos: usize,
 }
 

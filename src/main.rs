@@ -1,6 +1,7 @@
-use crate::parser::Parser;
+use crate::{checker::Checker, parser::Parser};
 
 mod ast;
+mod checker;
 mod lexer;
 mod parser;
 mod span;
@@ -9,25 +10,28 @@ mod typed;
 
 fn main() {
     let src = r#"
-
-        fn add(a: int, b: int): int = a - b
-
-        fn a(x: int): int = if x > 2 add(x, 2) else if x > 2 1 else 5
-
-        fn main() = {
-            mut b := 2
-            b = add(b, 5)
+        fn main(): int = {
+            x := 1
+            x + 1
         }
+
+        # fn a(x: int): int = if x > 2 { 3 } else { 21 }
 
         "#
     .to_string();
     let mut parser = Parser::new(src);
     match parser.parse() {
         Ok(items) => {
-            println!("{:#?}", items)
+            let mut checker = Checker::new(parser.into_interner());
+            match checker.typed(items) {
+                Ok(_) => {}
+                Err(e) => {
+                    eprintln!("{:?}", e.msg)
+                }
+            }
         }
         Err(e) => {
-            println!("{:?}", e.msg)
+            eprintln!("{:?}", e.msg)
         }
     }
 }

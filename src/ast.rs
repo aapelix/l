@@ -74,7 +74,6 @@ pub enum ExprKind {
         lhs: Box<Expr>,
         rhs: Box<Expr>,
     },
-    Error,
 }
 
 #[derive(Debug)]
@@ -94,7 +93,7 @@ pub enum TypeExprKind {
     // List, Map, Option, Result, Func,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub enum BinOp {
     Add,
     Sub,

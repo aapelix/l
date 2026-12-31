@@ -8,7 +8,7 @@ use crate::{
         TokenKind::{self, RBrace},
     },
     span::{Diag, Res, Span},
-    symbol::Symbol,
+    symbol::{Interner, Symbol},
 };
 
 pub struct Parser {
@@ -26,6 +26,9 @@ impl Parser {
             curr,
             prev: Span::default(),
         }
+    }
+    pub fn into_interner(self) -> Interner {
+        self.lexer.interner
     }
 
     pub fn parse(&mut self) -> Res<Vec<Item>> {
@@ -158,8 +161,20 @@ impl Parser {
             TokenKind::If => {
                 self.advance();
                 let cond = self.parse_expr(0)?;
+                if self.curr.kind != TokenKind::LBrace {
+                    return Err(Diag {
+                        span: span.to(self.prev),
+                        msg: format!("expected block after if condition"),
+                    });
+                }
                 let then = self.parse_expr(0)?;
                 let els = if self.eat(TokenKind::Else) {
+                    if !matches!(self.curr.kind, TokenKind::LBrace | TokenKind::If) {
+                        return Err(Diag {
+                            span: span.to(self.prev),
+                            msg: format!("expected block or if after else"),
+                        });
+                    }
                     Some(Box::new(self.parse_expr(0)?))
                 } else {
                     None
@@ -191,7 +206,7 @@ impl Parser {
                     });
                 Ok(Expr {
                     kind: ExprKind::Block(Block { stmts, tail }),
-                    span,
+                    span: span.to(self.prev),
                 })
             }
             _ => Err(Diag {
