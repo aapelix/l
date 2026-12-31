@@ -12,7 +12,7 @@ fn main() {
 
         fn add(a: int, b: int): int = a - b
 
-        fn a(x: int): int = add(x, 2)
+        fn a(x: int): int = if x > 2 add(x, 2) else if x > 2 1 else 5
 
         "#
     .to_string();

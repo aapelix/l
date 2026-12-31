@@ -1,5 +1,4 @@
 todo:
-- if
 - blocks & stmts
 - typed.rs
 - checker

@@ -149,6 +149,25 @@ impl Parser {
                 self.expect(TokenKind::RParen)?;
                 Ok(expr)
             }
+            TokenKind::If => {
+                self.advance();
+                let cond = self.parse_expr(0)?;
+                let then = self.parse_expr(0)?;
+                let els = if self.eat(TokenKind::Else) {
+                    Some(Box::new(self.parse_expr(0)?))
+                } else {
+                    None
+                };
+
+                Ok(Expr {
+                    kind: ExprKind::If {
+                        cond: Box::new(cond),
+                        then: Box::new(then),
+                        els,
+                    },
+                    span: span.to(self.prev),
+                })
+            }
             _ => Err(Diag {
                 span,
                 msg: format!("expected value, got {:?}", self.curr.kind),
