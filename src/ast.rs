@@ -31,7 +31,7 @@ pub struct Stmt {
 }
 #[derive(Debug)]
 pub enum StmtKind {
-    // x := 1, mut x: int = 1
+    // x := 1, mut x: int = 1, x: int = 1
     Let {
         name: Symbol,
         mutable: bool,

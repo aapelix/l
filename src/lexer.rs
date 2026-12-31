@@ -28,7 +28,14 @@ impl Lexer {
             Some(b'}') => TokenKind::RBrace,
 
             Some(b',') => TokenKind::Comma,
-            Some(b':') => TokenKind::Colon,
+            Some(b':') => {
+                if self.peek() == Some(b'=') {
+                    self.bump();
+                    TokenKind::ColonEquals
+                } else {
+                    TokenKind::Colon
+                }
+            }
 
             Some(b'<') => {
                 if self.peek() == Some(b'=') {
@@ -76,6 +83,7 @@ impl Lexer {
                     "fn" => TokenKind::Fn,
                     "if" => TokenKind::If,
                     "else" => TokenKind::Else,
+                    "mut" => TokenKind::Mut,
                     _ => TokenKind::Ident(self.interner.intern(text)),
                 }
             }
@@ -139,6 +147,7 @@ pub enum TokenKind {
     Fn,
     If,
     Else,
+    Mut,
 
     Int(i64),
     Ident(Symbol),
@@ -148,6 +157,7 @@ pub enum TokenKind {
     LBrace,
     RBrace,
 
+    ColonEquals,
     Colon,
     Comma,
 

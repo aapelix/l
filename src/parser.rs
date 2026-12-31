@@ -1,6 +1,12 @@
 use crate::{
-    ast::{BinOp, Expr, ExprKind, FnDecl, Item, ItemKind, Param, TypeExpr, TypeExprKind},
-    lexer::{Lexer, Token, TokenKind},
+    ast::{
+        BinOp, Block, Expr, ExprKind, FnDecl, Item, ItemKind, Param, Stmt, StmtKind, TypeExpr,
+        TypeExprKind,
+    },
+    lexer::{
+        Lexer, Token,
+        TokenKind::{self, RBrace},
+    },
     span::{Diag, Res, Span},
     symbol::Symbol,
 };
@@ -168,11 +174,82 @@ impl Parser {
                     span: span.to(self.prev),
                 })
             }
+            TokenKind::LBrace => {
+                self.advance();
+                let mut stmts = Vec::new();
+                while self.curr.kind != TokenKind::RBrace {
+                    stmts.push(self.parse_stmt()?);
+                }
+                self.expect(RBrace)?;
+                let tail = stmts
+                    .pop_if(|s| matches!(s.kind, StmtKind::Expr(_)))
+                    .map(|s| {
+                        let StmtKind::Expr(e) = s.kind else {
+                            unreachable!()
+                        };
+                        Box::new(e)
+                    });
+                Ok(Expr {
+                    kind: ExprKind::Block(Block { stmts, tail }),
+                    span,
+                })
+            }
             _ => Err(Diag {
                 span,
                 msg: format!("expected value, got {:?}", self.curr.kind),
             }),
         }
+    }
+    pub fn parse_stmt(&mut self) -> Res<Stmt> {
+        let start = self.curr.span;
+        let mutable = self.eat(TokenKind::Mut);
+        let first = self.parse_expr(0)?;
+        let kind = match (self.curr.kind, &first.kind) {
+            // name := value
+            (TokenKind::ColonEquals, &ExprKind::Name(name)) => {
+                self.advance();
+                StmtKind::Let {
+                    name,
+                    mutable,
+                    ty: None,
+                    value: self.parse_expr(0)?,
+                }
+            }
+            // name: ty = value
+            (TokenKind::Colon, &ExprKind::Name(name)) => {
+                self.advance();
+                let ty = self.parse_type()?;
+                self.expect(TokenKind::Equals)?;
+                StmtKind::Let {
+                    name,
+                    mutable,
+                    ty: Some(ty),
+                    value: self.parse_expr(0)?,
+                }
+            }
+            // name = value (assign)
+            (TokenKind::Equals, _) => {
+                if mutable {
+                    return Err(Diag {
+                        span: start.to(self.prev),
+                        msg: "unexpected mut on assign".to_string(),
+                    });
+                }
+                self.advance();
+                StmtKind::Assign {
+                    target: first,
+                    op: None,
+                    value: self.parse_expr(0)?,
+                }
+            }
+            // +=, -=, *= etc
+            _ => StmtKind::Expr(first),
+        };
+
+        Ok(Stmt {
+            kind,
+            span: start.to(self.prev),
+        })
     }
 
     pub fn parse_ident(&mut self) -> Res<Symbol> {

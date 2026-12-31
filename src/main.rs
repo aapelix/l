@@ -14,6 +14,11 @@ fn main() {
 
         fn a(x: int): int = if x > 2 add(x, 2) else if x > 2 1 else 5
 
+        fn main() = {
+            mut b := 2
+            b = add(b, 5)
+        }
+
         "#
     .to_string();
     let mut parser = Parser::new(src);

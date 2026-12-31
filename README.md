@@ -1,5 +1,4 @@
 todo:
-- blocks & stmts
 - typed.rs
 - checker
 - print typed tree
